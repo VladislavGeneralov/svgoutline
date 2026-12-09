@@ -101,6 +101,13 @@ This file is read by Claude Code for both the owner (Vlad) and outside contribut
 - A friend opened the link inside Telegram: "Скачать" only produced a `blob:` link, no file. In-app browsers ignore `<a download>` on blob URLs.
 - Fix: on iOS and in in-app browsers (`; wv)` / Telegram / FBAN / Instagram / VK UA, or iOS without `Safari/`), the file goes through `navigator.share` (share sheet → "Save to Files"). If share is unavailable, the SVG is copied to the clipboard and a hint says to open the page in Chrome/Safari. Regular desktop/Android browsers keep the blob download.
 
+## SVG + PNG buttons (2026-12-09)
+- Sharing an SVG from iOS Safari straight into Telegram arrives as text (Telegram treats SVG/XML as text). Vlad chose: keep SVG → "Сохранить в Файлы", add PNG → "Сохранить изображение" (camera roll).
+- Top bar: "Скачать" renamed "SVG", new "PNG" button next to it; `#top` gap 12→8px so the status keeps 71px at 375px width.
+- `pngBlob()`: same `OUT.path`, white background (a transparent PNG with a black line vanishes in dark-mode Photos), px output at 1:1, mm output at 2048px long side, capped at 4096px / 16 MP for iOS. Built with sync `toDataURL` so `navigator.share` stays inside the tap's user activation.
+- `give(blob, name, text)`: shared share/download path for both buttons.
+- Tested in desktop Chrome on a synthetic image (both downloads, line/fill/mm PNG). **Not yet tested on an iPhone.**
+
 ## Status / ideas
 - **Untested:** the review fixes haven't been checked in a browser or on a real phone.
 - **Possible next steps:** pinch-zoom in the preview; moving the pipeline into a Web Worker; the credit line + "i" card.

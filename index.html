@@ -32,7 +32,7 @@
   #app{ position:relative; width:100%; max-width:480px; height:100vh; height:100svh; display:flex; flex-direction:column; }
 
   .bar{ flex:none; background:var(--panel); display:flex; align-items:flex-start; gap:12px; padding:8px 12px 6px; }
-  #top{ padding-top:calc(8px + env(safe-area-inset-top)); border-bottom:1px solid var(--edge); }
+  #top{ gap:8px; padding-top:calc(8px + env(safe-area-inset-top)); border-bottom:1px solid var(--edge); }
   #tabs{ justify-content:space-between; padding:8px 14px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--edge); }
   #status{ flex:1; min-width:0; align-self:center; text-align:center; white-space:pre-line;
     font-size:9px; line-height:1.5; letter-spacing:.04em; color:var(--ink-dim); overflow:hidden; }
@@ -102,7 +102,8 @@
     <label class="rb" for="inCam"><span class="c"><svg viewBox="0 0 24 24"><path d="M3.5 8h4l1.5-2.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13.2" r="3.5"/></svg></span><span class="l">Камера</span></label>
     <div id="status"></div>
     <button class="rb tg" id="viewTg"><span class="c"><span class="trk"><i></i></span></span><span class="l" id="viewLbl">Фото</span></button>
-    <button class="rb" id="dl"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></span><span class="l">Скачать</span></button>
+    <button class="rb" id="dl"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></span><span class="l">SVG</span></button>
+    <button class="rb" id="dlPng"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></span><span class="l">PNG</span></button>
   </div>
 
   <div id="view">
@@ -779,11 +780,28 @@ const UA = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const IN_APP = /; wv\)|Telegram|FBAN|FBAV|Instagram|Line\/|VKClient/i.test(UA) || (IOS && !/Safari\//.test(UA));
 function flash(t, ms) { msg = t; invalidate(4); clearTimeout(flash.t); flash.t = setTimeout(() => { msg = ''; invalidate(4); }, ms); }
-$('dl').addEventListener('click', async () => {
-  if (!OUT) return flash(src ? 'контур не найден — нечего скачивать' : 'сначала загрузи фото', 1800);
-  const name = fileBase + '_outline.svg', text = svgText();
-  if (IOS || IN_APP) { // iOS share sheet has "Save to Files"; in-app browsers often have share but no downloads
-    const file = new File([text], name, { type: 'image/svg+xml' });
+// PNG of the same output geometry, on white (a transparent PNG with a black line vanishes in dark-mode Photos).
+// Built synchronously (toDataURL, not await toBlob) so navigator.share still runs inside the tap's user activation.
+function pngBlob() {
+  const o = OUT, big = Math.max(o.w, o.h);
+  let k = o.unit ? 2048 / big : 1;                                // mm output → 2048px on the long side
+  k = Math.min(k, 4096 / big, Math.sqrt(16e6 / (o.w * o.h)));     // iOS canvas limits
+  const c = el('canvas'); c.width = Math.max(1, Math.round(o.w * k)); c.height = Math.max(1, Math.round(o.h * k));
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.setTransform(k, 0, 0, k, 0, 0);
+  if (S.mode !== 'line') { x.fillStyle = S.fillColor; x.fill(o.path, 'nonzero'); }
+  if (S.mode !== 'fill') { x.strokeStyle = S.lineColor; x.lineWidth = o.sw; x.lineJoin = 'round'; x.stroke(o.path); }
+  const b = atob(c.toDataURL('image/png').split(',')[1]), a = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  c.width = c.height = 0; // free canvas memory on iOS
+  return new Blob([a], { type: 'image/png' });
+}
+// iOS: share sheet — "Save to Files" for SVG, "Save Image" (→ camera roll) for PNG.
+// In-app browsers often have share but no downloads. Elsewhere: plain blob download.
+async function give(blob, name, text) {
+  if (IOS || IN_APP) {
+    const file = new File([blob], name, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
       catch (e) { if (e.name === 'AbortError') return; } // user closed the sheet
@@ -791,13 +809,25 @@ $('dl').addEventListener('click', async () => {
   }
   if (IN_APP) {
     let copied = false;
-    try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {}
+    if (text) try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {}
     return flash('встроенный браузер не скачивает файлы —\nоткрой страницу в Chrome или Safari' + (copied ? '\n(код SVG скопирован)' : ''), 6000);
   }
-  const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' })), a = el('a');
+  const url = URL.createObjectURL(blob), a = el('a');
   a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000); // iOS asks to confirm first; don't revoke under it
+}
+function noOut() { flash(src ? 'контур не найден — нечего скачивать' : 'сначала загрузи фото', 1800); }
+$('dl').addEventListener('click', () => {
+  if (!OUT) return noOut();
+  const text = svgText();
+  give(new Blob([text], { type: 'image/svg+xml' }), fileBase + '_outline.svg', text);
+});
+$('dlPng').addEventListener('click', () => {
+  if (!OUT) return noOut();
+  let blob;
+  try { blob = pngBlob(); } catch (e) { console.error(e); return flash('не хватило памяти на PNG', 2500); }
+  give(blob, fileBase + '_outline.png');
 });
 
 syncTop();
