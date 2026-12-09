@@ -6,7 +6,21 @@ A mobile web tool. Load a photo from the gallery or take one with the camera, pi
 - **Run locally:** `start.bat` serves http://localhost:8091 (python http.server). From a phone on the same Wi-Fi, open `http://<PC IP>:8091`. The camera works over plain http because it goes through `<input capture>`.
 - **Settings** persist in localStorage under the key `outliner.v1`. Keep that name, or saved settings reset.
 
-## Publishing
+## For contributors (start here)
+This file is read by Claude Code for both the owner (Vlad) and outside contributors.
+- **Read first:** "UI decisions", "Pipeline", "Status / ideas" below, then `index.html`.
+- **Skip:** "Publishing (owner only)" and "Origin". They describe Vlad's PC and site repo: paths like `Desktop\coding\...`, `Downloads\...`, `klaminweb\README.md`, `SCDJ\dj-booth.html`. None of that is in this repo. The rules those files define are already copied into "UI decisions".
+- **Run it:** `start.bat` on Windows. Anywhere else: `python -m http.server 8091` in the repo folder, then open http://localhost:8091. To test on a phone, open `http://<PC IP>:8091` from the same Wi-Fi.
+- **Ground rules:**
+  - Keep it one file, `index.html`. No dependencies, no build step, no frameworks.
+  - Mobile first. Test on a real phone, both iOS Safari and Android Chrome if possible. The in-app browser download path matters too (see "Download in in-app browsers").
+  - Keep the black-and-white UI and the existing controls. Ask before adding tabs or decoration.
+  - UI labels are Russian. Keep them in Russian.
+  - Keep the localStorage key `outliner.v1`. If the settings shape changes, migrate old values; don't rename the key.
+- **How to send changes:** fork the repo, branch, open a pull request to `main`. Don't push to `main` directly. Describe in the PR what you tested and on which devices.
+- **Deploy:** contributors don't deploy. The live page at ellectroniqa.com updates only when Vlad copies a merged `index.html` to the site.
+
+## Publishing (owner only)
 - **Source repo (public, created 2026-12-09):** https://github.com/VladislavGeneralov/svgoutline, branch `main`. It is the source of truth. The site copy below is a manual snapshot: after merging changes here, copy `index.html` to the site and push.
 - **Where the site copy lives:** `Desktop\coding\site\svgoutline\index.html`.
   - Repo: `VladislavGeneralov/linkpage`, branch `master`.
@@ -18,7 +32,7 @@ A mobile web tool. Load a photo from the gallery or take one with the camera, pi
 - **First publish:** 2026-11-11, commit `c8fcf06`.
 - **Missing vs. SCDJ / klmn / webloooper:** the credit line with the small "i" bio card. Offered, not requested yet.
 
-## Origin
+## Origin (owner's history, paths are on Vlad's PC)
 - **2026-11-06, session `6de50cf9-d734-482e-b211-7402938fc75b`.** It was opened by mistake in the `tropicalgame` folder; its title is "Файл IMG_9989 в загрузках".
   - Input: Vlad's maple-leaf photo `Downloads\IMG_9989.HEIC`.
   - Processing: Python + OpenCV + potrace, working files in `Desktop\coding\tmp_img9989\work\`.
