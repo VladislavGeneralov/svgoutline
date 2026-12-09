@@ -7,6 +7,7 @@ A mobile web tool. Load a photo from the gallery or take one with the camera, pi
 - **Settings** persist in localStorage under the key `outliner.v1`. Keep that name, or saved settings reset.
 
 ## Publishing
+- **Source repo (public, created 2026-12-09):** https://github.com/VladislavGeneralov/svgoutline, branch `main`. It is the source of truth. The site copy below is a manual snapshot: after merging changes here, copy `index.html` to the site and push.
 - **Where the site copy lives:** `Desktop\coding\site\svgoutline\index.html`.
   - Repo: `VladislavGeneralov/linkpage`, branch `master`.
   - Hosting: GitHub Pages, CNAME `ellectroniqa.com`.
